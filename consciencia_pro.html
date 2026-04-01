@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no"/>
+<title>Consciencia Pro · Smart Finance</title>
+<meta name="theme-color" content="#080a10"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Consciencia Pro"/>
+<meta name="description" content="Smart personal finance: track expenses, analyze costs, capture receipts, bilingual EN/ES"/>
+<!-- PWA Manifest inline -->
+<script>
+const manifestData={name:"Consciencia Pro",short_name:"Consciencia",description:"Smart bilingual personal finance app",start_url:".",display:"standalone",background_color:"#080a10",theme_color:"#080a10",orientation:"portrait",icons:[{src:"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='100' fill='%236366f1'/><text y='330' x='50%' text-anchor='middle' font-size='280' font-family='Arial'>💡</text></svg>",sizes:"512x512",type:"image/svg+xml",purpose:"any maskable"}]};
+const blob=new Blob([JSON.stringify(manifestData)],{type:"application/json"});
+const url=URL.createObjectURL(blob);
+const link=document.createElement("link");link.rel="manifest";link.href=url;document.head.appendChild(link);
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+:root{
+  --bg:#080a10;--bg2:#0f1119;--bg3:#161b27;--bg4:#1e2436;
+  --surface:rgba(255,255,255,.04);--surface2:rgba(255,255,255,.07);
+  --border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.14);
+  --text:#f1f5f9;--text2:#94a3b8;--text3:#475569;
+  --accent:#6366f1;--accent2:#818cf8;--accentG:#22c55e;--accentR:#f87171;--accentY:#fbbf24;
+  --radius:16px;--radius-sm:10px;--radius-lg:24px;
+  --font:"Space Grotesk",sans-serif;--font-serif:"Instrument Serif",serif;--font-mono:"JetBrains Mono",monospace;
+}
+html,body{height:100%;overscroll-behavior:none}
+body{background:var(--bg);color:var(--text);font-family:var(--font);overflow-x:hidden;-webkit-font-smoothing:antialiased}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideUp{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes slideUpSheet{from{transform:translateY(100%)}to{transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes bounceIn{0%{transform:scale(.85);opacity:0}60%{transform:scale(1.04)}100%{transform:scale(1);opacity:1}}
+@keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+@keyframes glow{0%,100%{box-shadow:0 0 20px rgba(99,102,241,.3)}50%{box-shadow:0 0 40px rgba(99,102,241,.6)}}
+input[type=date]::-webkit-calendar-picker-indicator{filter:invert(.5)}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none}
+::-webkit-scrollbar{width:3px;height:3px}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:99px}
+input,select,textarea{-webkit-appearance:none;appearance:none;background:transparent}
+button{font-family:var(--font)}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect,useCallback,useRef,useMemo}=React;
+
+// ═══════════════════════════════════════════════════════
+// TRANSLATIONS (EN / ES)
+// ═══════════════════════════════════════════════════════
+const T={
+  en:{
+    appName:"Consciencia Pro",appTagline:"Smart Personal Finance",
+    login:"Sign In",register:"Create Account",logout:"Log out",
+    username:"Username",password:"Password",fullName:"Full Name",
+    country:"Country / Currency",secQ:"Security Question",secA:"Your Answer",
+    enterBtn:"Enter →",createBtn:"Create Account",
+    forgotPw:"Forgot your password?",localData:"Data stored locally on your device",
+    dashboard:"Summary",transactions:"Movements",reports:"Reports",alerts:"Alerts",
+    analysis:"Analysis",suggestions:"Savings Tips",
+    income:"Income",expense:"Expense",balance:"Balance",
+    addTx:"Add Transaction",editTx:"Edit Transaction",
+    category:"Category",amount:"Amount",date:"Date",description:"Description (optional)",
+    save:"Save",cancel:"Cancel",update:"Update",delete:"Delete",
+    captureReceipt:"Capture Receipt",manualEntry:"Manual Entry",
+    analyzeAI:"Analyze with AI",analyzing:"Analyzing...",
+    photo:"Photo",tapToPhoto:"Tap to take photo or choose image",
+    monthly:"Monthly",daily:"Daily",annual:"Annual",projection:"Projection",
+    costAnalysis:"Cost Analysis",
+    taxInfo:"Tax Breakdown",
+    taxUS:"US Sales Tax",taxCO:"Colombia IVA/Taxes",
+    suggestTitle:"Where to Save More",
+    suggestLoading:"Finding best deals...",
+    cheaperOptions:"Cheaper alternatives found",
+    totalTax:"Total tax paid",
+    beforeTax:"Before tax",
+    afterTax:"After tax",
+    netSavings:"Potential savings",
+    avgMonthly:"Monthly average",
+    projectedYear:"Projected year",
+    healthyFinance:"✅ Healthy finances",
+    warningFinance:"⚠️ Expenses exceed income",
+    noTx:"No transactions this period",
+    noAlerts:"No alerts configured",
+    addAlert:"Add Reminder",newAlert:"New Payment Reminder",
+    service:"Service",dayOfMonth:"Day of month",approxValue:"Approx. value",
+    saveAlert:"Save Reminder",
+    dueToday:"Due today!",
+    exportCSV:"Export CSV",
+    categories:{
+      income:"Income",housing:"Housing",food:"Groceries",restaurant:"Restaurant",
+      utilities:"Utilities",gas:"Gas/Fuel",toll:"Tolls",health:"Health",
+      entertainment:"Entertainment",education:"Education",clothing:"Clothing",
+      transport:"Transport",savings:"Savings",taxes:"Taxes/Gov",other:"Other"
+    },
+    services:{
+      internet:"Internet",water:"Water",electricity:"Electricity",
+      gas_service:"Gas",phone:"Phone",rent:"Rent",tv:"TV/Streaming",insurance:"Insurance"
+    },
+    months:["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],
+    taxBreakdownTitle:"Tax & Fees Breakdown",
+    usStates:"US State",salesTaxRate:"Sales Tax Rate",
+    ivaRate:"IVA Rate (Colombia)",
+    consumoRate:"Impuesto al Consumo",
+    industryRate:"ICA (Industria y Comercio)",
+    estimatedTax:"Estimated Tax Paid",
+    downloadApp:"Download the App",
+    iosNote:"Available on App Store",
+    androidNote:"Available on Google Play",
+    pwaNote:"Install as App",
+    installBtn:"Add to Home Screen",
+    recovery:"Account Recovery",
+    backToLogin:"← Back to Login",
+    findAccount:"Find Account",
+    searchName:"Search by full name",
+    resetPw:"Reset Password",newPw:"New Password",confirmPw:"Confirm Password",
+    updatePw:"Update Password",pwUpdated:"Password updated ✅",
+    costPerUnit:"Cost per unit",
+    bestValue:"Best Value",
+    nearbyStore:"Nearby Stores",
+    onlinePrice:"Online Price",
+    inStorePrice:"In-Store Price",
+  },
+  es:{
+    appName:"Consciencia Pro",appTagline:"Finanzas Personales Inteligentes",
+    login:"Iniciar Sesión",register:"Crear Cuenta",logout:"Cerrar sesión",
+    username:"Usuario",password:"Contraseña",fullName:"Nombre Completo",
+    country:"País / Moneda",secQ:"Pregunta de seguridad",secA:"Tu respuesta",
+    enterBtn:"Entrar →",createBtn:"Crear cuenta",
+    forgotPw:"¿Olvidaste tu usuario o contraseña?",localData:"Datos guardados localmente en tu dispositivo",
+    dashboard:"Resumen",transactions:"Movimientos",reports:"Reportes",alerts:"Alertas",
+    analysis:"Análisis",suggestions:"Ahorro",
+    income:"Ingreso",expense:"Gasto",balance:"Balance",
+    addTx:"Agregar",editTx:"Editar Registro",
+    category:"Categoría",amount:"Monto",date:"Fecha",description:"Descripción (opcional)",
+    save:"Guardar",cancel:"Cancelar",update:"Actualizar",delete:"Eliminar",
+    captureReceipt:"Capturar Factura",manualEntry:"Registro Manual",
+    analyzeAI:"Analizar con IA",analyzing:"Analizando...",
+    photo:"Foto",tapToPhoto:"Toca para tomar foto o elegir imagen",
+    monthly:"Mensual",daily:"Diario",annual:"Anual",projection:"Proyección",
+    costAnalysis:"Análisis de Costos",
+    taxInfo:"Desglose de Impuestos",
+    taxUS:"Impuesto ventas USA",taxCO:"IVA/Impuestos Colombia",
+    suggestTitle:"Dónde Ahorrar Más",
+    suggestLoading:"Buscando mejores precios...",
+    cheaperOptions:"Alternativas más económicas encontradas",
+    totalTax:"Total impuestos pagados",
+    beforeTax:"Antes de impuestos",
+    afterTax:"Con impuestos",
+    netSavings:"Ahorro potencial",
+    avgMonthly:"Promedio mensual",
+    projectedYear:"Proyección anual",
+    healthyFinance:"✅ Finanzas saludables",
+    warningFinance:"⚠️ Los gastos superan los ingresos",
+    noTx:"Sin transacciones este período",
+    noAlerts:"Sin alertas configuradas",
+    addAlert:"+ Nueva",newAlert:"Nueva Alerta de Pago",
+    service:"Servicio",dayOfMonth:"Día del mes",approxValue:"Valor aprox.",
+    saveAlert:"Guardar alerta",
+    dueToday:"¡Hoy!",
+    exportCSV:"Exportar CSV",
+    categories:{
+      income:"Ingreso",housing:"Vivienda",food:"Mercado",restaurant:"Restaurante",
+      utilities:"Servicios",gas:"Gasolina",toll:"Peajes",health:"Salud",
+      entertainment:"Entretenimiento",education:"Educación",clothing:"Ropa",
+      transport:"Transporte",savings:"Ahorro",taxes:"Impuestos/Estado",other:"Otros"
+    },
+    services:{
+      internet:"Internet",water:"Agua",electricity:"Electricidad",
+      gas_service:"Gas",phone:"Teléfono",rent:"Arriendo",tv:"TV/Streaming",insurance:"Seguro"
+    },
+    months:["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"],
+    taxBreakdownTitle:"Desglose de Impuestos y Tasas",
+    usStates:"Estado USA",salesTaxRate:"Tasa impuesto ventas",
+    ivaRate:"IVA (Colombia)",
+    consumoRate:"Impuesto al Consumo",
+    industryRate:"ICA (Industria y Comercio)",
+    estimatedTax:"Impuesto estimado pagado",
+    downloadApp:"Descargar la App",
+    iosNote:"Disponible en App Store",
+    androidNote:"Disponible en Google Play",
+    pwaNote:"Instalar como App",
+    installBtn:"Agregar a Inicio",
+    recovery:"Recuperar Acceso",
+    backToLogin:"← Volver al inicio",
+    findAccount:"Buscar Cuenta",
+    searchName:"Buscar por nombre completo",
+    resetPw:"Restablecer Contraseña",newPw:"Nueva Contraseña",confirmPw:"Confirmar Contraseña",
+    updatePw:"Actualizar Contraseña",pwUpdated:"¡Contraseña actualizada! ✅",
+    costPerUnit:"Costo por unidad",
+    bestValue:"Mejor precio",
+    nearbyStore:"Tiendas Cercanas",
+    onlinePrice:"Precio en línea",
+    inStorePrice:"Precio en tienda",
+  }
+};
+
+// ═══════════════════════════════════════════════════════
+// TAX DATA — USA (by state) & Colombia
+// ═══════════════════════════════════════════════════════
+const US_TAX_RATES={
+  "Alabama":{"rate":0.04,"local":0.05,"total":0.09},
+  "Alaska":{"rate":0,"local":0.017,"total":0.017},
+  "Arizona":{"rate":0.056,"local":0.028,"total":0.084},
+  "Arkansas":{"rate":0.065,"local":0.029,"total":0.094},
+  "California":{"rate":0.0725,"local":0.015,"total":0.0875},
+  "Colorado":{"rate":0.029,"local":0.047,"total":0.076},
+  "Connecticut":{"rate":0.0635,"local":0,"total":0.0635},
+  "Florida":{"rate":0.06,"local":0.01,"total":0.07},
+  "Georgia":{"rate":0.04,"local":0.032,"total":0.072},
+  "Hawaii":{"rate":0.04,"local":0.0044,"total":0.0444},
+  "Illinois":{"rate":0.0625,"local":0.025,"total":0.0875},
+  "Michigan":{"rate":0.06,"local":0,"total":0.06},
+  "New York":{"rate":0.04,"local":0.0452,"total":0.0852},
+  "North Carolina":{"rate":0.0475,"local":0.022,"total":0.0695},
+  "Ohio":{"rate":0.0575,"local":0.014,"total":0.0715},
+  "Pennsylvania":{"rate":0.06,"local":0.02,"total":0.08},
+  "Tennessee":{"rate":0.07,"local":0.027,"total":0.097},
+  "Texas":{"rate":0.0625,"local":0.019,"total":0.0815},
+  "Washington":{"rate":0.065,"local":0.027,"total":0.092},
+  "Nevada":{"rate":0.0685,"local":0.015,"total":0.0835},
+  "Other":{"rate":0.055,"local":0.02,"total":0.075}
+};
+const CO_TAX={
+  iva:{general:0.19,food:0,medicine:0,services:0.19},
+  consumo:{restaurant:0.08,entertainment:0.04,other:0},
+  ica_bogota:0.0069,
+  retefuente:{servicios:0.11,honorarios:0.10}
+};
+
+// ═══════════════════════════════════════════════════════
+// IndexedDB
+// ═══════════════════════════════════════════════════════
+function openDB(){
+  return new Promise((res,rej)=>{
+    const r=indexedDB.open("consciencia_pro_v1",2);
+    r.onupgradeneeded=e=>{
+      const db=e.target.result;
+      if(!db.objectStoreNames.contains("users"))db.createObjectStore("users",{keyPath:"username"});
+      if(!db.objectStoreNames.contains("transactions")){
+        const s=db.createObjectStore("transactions",{keyPath:"id"});
+        s.createIndex("username","username");s.createIndex("date","date");
+      }
+      if(!db.objectStoreNames.contains("alerts")){
+        const s=db.createObjectStore("alerts",{keyPath:"id"});
+        s.createIndex("username","username");
+      }
+      if(!db.objectStoreNames.contains("suggestions")){
+        const s=db.createObjectStore("suggestions",{keyPath:"id"});
+        s.createIndex("username","username");
+      }
+    };
+    r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);
+  });
+}
+const dbGet=async(store,key)=>{const db=await openDB();return new Promise((res,rej)=>{const r=db.transaction(store,"readonly").objectStore(store).get(key);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});};
+const dbPut=async(store,item)=>{const db=await openDB();return new Promise((res,rej)=>{const r=db.transaction(store,"readwrite").objectStore(store).put(item);r.onsuccess=()=>res();r.onerror=()=>rej(r.error);});};
+const dbDelete=async(store,id)=>{const db=await openDB();return new Promise((res,rej)=>{const r=db.transaction(store,"readwrite").objectStore(store).delete(id);r.onsuccess=()=>res();r.onerror=()=>rej(r.error);});};
+const dbGetByIndex=async(store,index,val)=>{const db=await openDB();return new Promise((res,rej)=>{const r=db.transaction(store,"readonly").objectStore(store).index(index).getAll(val);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});};
+const dbGetAll=async(store)=>{const db=await openDB();return new Promise((res,rej)=>{const r=db.transaction(store,"readonly").objectStore(store).getAll();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});};
+
+// ═══════════════════════════════════════════════════════
+// CONSTANTS
+// ═══════════════════════════════════════════════════════
+const COUNTRY_OPTS=[
+  {id:"CO",label:"🇨🇴 Colombia (COP)",currency:"COP",locale:"es-CO"},
+  {id:"US",label:"🇺🇸 United States (USD)",currency:"USD",locale:"en-US"},
+  {id:"MX",label:"🇲🇽 México (MXN)",currency:"MXN",locale:"es-MX"},
+  {id:"AR",label:"🇦🇷 Argentina (ARS)",currency:"ARS",locale:"es-AR"},
+  {id:"EU",label:"🇪🇺 Europe (EUR)",currency:"EUR",locale:"en-GB"},
+];
+const CATS_DEF=[
+  {id:"income",icon:"💰",color:"#22c55e",type:"income"},
+  {id:"housing",icon:"🏠",color:"#6366f1",type:"expense"},
+  {id:"food",icon:"🛒",color:"#f59e0b",type:"expense"},
+  {id:"restaurant",icon:"🍽️",color:"#ef4444",type:"expense"},
+  {id:"utilities",icon:"⚡",color:"#0ea5e9",type:"expense"},
+  {id:"gas",icon:"⛽",color:"#8b5cf6",type:"expense"},
+  {id:"toll",icon:"🛣️",color:"#64748b",type:"expense"},
+  {id:"health",icon:"🏥",color:"#10b981",type:"expense"},
+  {id:"entertainment",icon:"🎬",color:"#f97316",type:"expense"},
+  {id:"education",icon:"📚",color:"#06b6d4",type:"expense"},
+  {id:"clothing",icon:"👕",color:"#ec4899",type:"expense"},
+  {id:"transport",icon:"🚌",color:"#84cc16",type:"expense"},
+  {id:"savings",icon:"🏦",color:"#14b8a6",type:"expense"},
+  {id:"taxes",icon:"🏛️",color:"#f43f5e",type:"expense"},
+  {id:"other",icon:"📦",color:"#94a3b8",type:"expense"},
+];
+const SVCS_DEF=[
+  {id:"internet",icon:"📶"},
+  {id:"water",icon:"💧"},
+  {id:"electricity",icon:"⚡"},
+  {id:"gas_service",icon:"🔥"},
+  {id:"phone",icon:"📱"},
+  {id:"rent",icon:"🏠"},
+  {id:"tv",icon:"📺"},
+  {id:"insurance",icon:"🛡️"},
+];
+const SEC_QS={
+  en:["Pet's name","City you were born","Mother's maiden name","Favorite movie","First school"],
+  es:["Nombre de tu mascota","Ciudad donde naciste","Apellido materno de tu madre","Película favorita","Primera escuela"]
+};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2);
+const todayStr=()=>new Date().toISOString().split("T")[0];
+const hashPw=s=>{let h=0;for(let i=0;i<s.length;i++)h=Math.imul(31,h)+s.charCodeAt(i)|0;return h.toString(16);};
+
+// ═══════════════════════════════════════════════════════
+// CURRENCY FORMATTER
+// ═══════════════════════════════════════════════════════
+function makeFmt(country){
+  const c=COUNTRY_OPTS.find(x=>x.id===country)||COUNTRY_OPTS[0];
+  return n=>new Intl.NumberFormat(c.locale,{style:"currency",currency:c.currency,minimumFractionDigits:0,maximumFractionDigits:0}).format(n||0);
+}
+
+// ═══════════════════════════════════════════════════════
+// SHARED STYLES
+// ═══════════════════════════════════════════════════════
+const SS={
+  input:{width:"100%",background:"rgba(255,255,255,.05)",border:"1px solid rgba(255,255,255,.1)",borderRadius:12,padding:"13px 16px",color:"#f1f5f9",fontSize:15,outline:"none",fontFamily:"'Space Grotesk',sans-serif",transition:"border-color .2s"},
+  label:{fontSize:11,fontWeight:600,color:"#475569",letterSpacing:1.5,textTransform:"uppercase",display:"block",marginBottom:7},
+  sheet:{background:"#0f1119",borderRadius:"28px 28px 0 0",width:"100%",maxWidth:480,margin:"0 auto",padding:"24px 20px 52px",border:"1px solid rgba(255,255,255,.08)",borderBottom:"none",animation:"slideUpSheet .3s cubic-bezier(.22,1,.36,1)"},
+  overlay:{position:"fixed",inset:0,background:"rgba(0,0,0,.85)",zIndex:100,display:"flex",alignItems:"flex-end",backdropFilter:"blur(8px)",animation:"fadeIn .2s ease"},
+  drag:{width:36,height:4,background:"rgba(255,255,255,.12)",borderRadius:99,margin:"0 auto 24px"},
+  btnPri:{padding:"14px",borderRadius:14,border:"none",background:"linear-gradient(135deg,#6366f1,#818cf8)",color:"#fff",fontSize:15,fontWeight:700,cursor:"pointer",fontFamily:"'Space Grotesk',sans-serif",letterSpacing:.3},
+  btnSec:{padding:"14px",borderRadius:14,border:"1px solid rgba(255,255,255,.1)",background:"transparent",color:"#64748b",fontSize:15,fontWeight:600,cursor:"pointer",fontFamily:"'Space Grotesk',sans-serif"},
+  card:{background:"rgba(255,255,255,.04)",borderRadius:18,padding:"16px",border:"1px solid rgba(255,255,255,.07)"},
+};
+
+// ═══════════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════════
+function Toast({toast}){
+  if(!toast)return null;
+  const colors={error:"#ef4444",warn:"#f59e0b",info:"#6366f1",success:"#22c55e"};
+  return(
+    <div style={{position:"fixed",top:24,left:"50%",transform:"translateX(-50%)",
+      background:colors[toast.type]||colors.success,color:"#fff",padding:"12px 24px",
+      borderRadius:32,fontSize:13,fontWeight:700,zIndex:400,
+      boxShadow:"0 8px 40px rgba(0,0,0,.6)",whiteSpace:"nowrap",
+      animation:"bounceIn .3s ease",fontFamily:"'Space Grotesk',sans-serif",
+      maxWidth:"calc(100vw - 40px)",textAlign:"center"}}>
+      {toast.msg}
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════
+// LANGUAGE TOGGLE BUTTON
+// ═══════════════════════════════════════════════════════
+function LangBtn({lang,onToggle}){
+  return(
+    <button onClick={onToggle} style={{background:"rgba(255,255,255,.06)",border:"1px solid rgba(255,255,255,.1)",color:"#94a3b8",borderRadius:20,padding:"5px 12px",fontSize:12,fontWeight:700,cursor:"pointer",letterSpacing:.5}}>
+      {lang==="en"?"🌐 ES":"🌐 EN"}
+    </button>
+  );
+}
+
+// ═══════════════════════════════════════════════════════
+// TAX CALCULATOR COMPONENT
+// ═══════════════════════════════════════════════════════
+function TaxCalculator({txs,country,usState,lang,fmt}){
+  const t=T[lang];
+  const [selState,setSelState]=useState(usState||"Texas");
+
+  const expTxs=txs.filter(x=>x.type==="expense");
+  const total=expTxs.reduce((s,x)=>s+x.amount,0);
+
+  let taxBreakdown=[];
+  let totalEstTax=0;
+
+  if(country==="US"){
+    const stateData=US_TAX_RATES[selState]||US_TAX_RATES["Other"];
+    const stateTax=total*stateData.rate;
+    const localTax=total*stateData.local;
+    totalEstTax=stateTax+localTax;
+    taxBreakdown=[
+      {label:`${selState} ${t.taxUS}`,rate:`${(stateData.rate*100).toFixed(2)}%`,amount:stateTax,color:"#6366f1"},
+      {label:"Local / County Tax",rate:`${(stateData.local*100).toFixed(2)}%`,amount:localTax,color:"#818cf8"},
+    ];
+  } else if(country==="CO"){
+    const foodTxs=expTxs.filter(x=>x.category==="food").reduce((s,x)=>s+x.amount,0);
+    const restTxs=expTxs.filter(x=>x.category==="restaurant").reduce((s,x)=>s+x.amount,0);
+    const otherTxs=total-foodTxs-restTxs;
+    const ivaOther=otherTxs*CO_TAX.iva.general;
+    const consumoRest=restTxs*CO_TAX.consumo.restaurant;
+    const ica=total*CO_TAX.ica_bogota;
+    totalEstTax=ivaOther+consumoRest+ica;
+    taxBreakdown=[
+      {label:`IVA 19% (${t.categories.other})`,rate:"19%",amount:ivaOther,color:"#f59e0b"},
+      {label:`Imp. Consumo (${t.categories.restaurant})`,rate:"8%",amount:consumoRest,color:"#ef4444"},
+      {label:"ICA Bogotá",rate:"0.69%",amount:ica,color:"#8b5cf6"},
+    ];
+  } else {
+    totalEstTax=total*0.1;
+    taxBreakdown=[{label:"Est. Tax (10%)",rate:"10%",amount:totalEstTax,color:"#6366f1"}];
+  }
+
+  return(
+    <div style={{...SS.card,marginBottom:14}}>
+      <div style={{fontSize:12,fontWeight:700,color:"#fbbf24",letterSpacing:1.5,textTransform:"uppercase",marginBottom:14,display:"flex",alignItems:"center",gap:6}}>
+        🏛️ {t.taxBreakdownTitle}
+      </div>
+      {country==="US"&&(
+        <div style={{marginBottom:14}}>
+          <label style={SS.label}>{t.usStates}</label>
+          <select value={selState} onChange={e=>setSelState(e.target.value)} style={{...SS.input,color:"#f1f5f9"}}>
+            {Object.keys(US_TAX_RATES).map(s=><option key={s} value={s}>{s}</option>)}
+          </select>
+        </div>
+      )}
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:14}}>
+        <div style={{background:"rgba(99,102,241,.12)",borderRadius:12,padding:"12px 14px"}}>
+          <div style={{fontSize:10,color:"#64748b",textTransform:"uppercase",letterSpacing:1,marginBottom:4}}>{t.beforeTax}</div>
+          <div style={{fontSize:18,fontWeight:700,color:"#f1f5f9",fontFamily:"var(--font-mono)"}}>{fmt(total)}</div>
+        </div>
+        <div style={{background:"rgba(251,191,36,.1)",borderRadius:12,padding:"12px 14px"}}>
+          <div style={{fontSize:10,color:"#64748b",textTransform:"uppercase",letterSpacing:1,marginBottom:4}}>{t.estimatedTax}</div>
+          <div style={{fontSize:18,fontWeight:700,color:"#fbbf24",fontFamily:"var(--font-mono)"}}>{fmt(totalEstTax)}</div>
+        </div>
+      </div>
+      {taxBreakdown.filter(x=>x.amount>0).map((tb,i)=>(
+        <div key={i} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"9px 12px",background:"rgba(255,255,255,.03)",borderRadius:10,marginBottom:6}}>
+          <div>
+            <div style={{fontSize:13,fontWeight:600,color:"#e2e8f0"}}>{tb.label}</div>
+            <div style={{fontSize:11,color:"#475569"}}>{tb.rate}</div>
+          </div>
+          <div style={{fontSize:13,fontWeight:700,color:tb.color,fontFamily:"var(--font-mono)"}}>{fmt(tb.amount)}</div>
+        </div>
+      ))}
+      {country==="CO"&&(
+        <div style={{marginTop:10,padding:"10px 12px",background:"rgba(244,63,94,.08)",borderRadius:10,border:"1px solid rgba(244,63,94,.2)"}}>
+          <div style={{fontSize:11,color:"#f43f5e",fontWeight:700,marginBottom:4}}>💡 Nota Colombia</div>
+          <div style={{fontSize:11,color:"#64748b",lineHeight:1.6}}>
+            IVA 19% aplica a bienes/servicios generales · Alimentos de la canasta básica: 0% · Restaurantes: 8% consumo · Retención en la fuente para honorarios: 10-11%
+          </div>
+        </div>
+      )}
+      {country==="US"&&(
+        <div style={{marginTop:10,padding:"10px 12px",background:"rgba(99,102,241,.08)",borderRadius:10,border:"1px solid rgba(99,102,241,.2)"}}>
+          <div style={{fontSize:11,color:"#a5b4fc",fontWeight:700,marginBottom:4}}>💡 US Tax Note</div>
+          <div style={{fontSize:11,color:"#64748b",lineHeight:1.6}}>
+            Groceries & medicine often exempt · Online purchases may vary · Self-employment: 15.3% SE tax · Federal income tax: 10-37% brackets
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════
+// SAVINGS SUGGESTIONS COMPONENT (AI-powered)
+// ═══════════════════════════════════════════════════════
+function SavingsSuggestions({txs,country,lang,fmt,showToast}){
+  const t=T[lang];
+  const [suggestions,setSuggestions]=useState([]);
+  const [loading,setLoading]=useState(false);
+  const [done,setDone]=useState(false);
+
+  const topCats=useMemo(()=>{
+    const byCat={};
+    txs.filter(x=>x.type==="expense").forEach(x=>{
+      byCat[x.category]=(byCat[x.category]||0)+x.amount;
+    });
+    return Object.entries(byCat).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([id,total])=>({id,total}));
+  },[txs]);
+
+  const totalExpenses=txs.filter(x=>x.type==="expense").reduce((s,x)=>s+x.amount,0);
+
+  const fetchSuggestions=async()=>{
+    if(txs.length===0){showToast(lang==="en"?"No transactions yet":"Sin transacciones aún","warn");return;}
+    setLoading(true);
+    try{
+      const cats=CATS_DEF;
+      const countryName=country==="CO"?"Colombia":country==="US"?"United States":"international";
+      const summary=topCats.map(c=>{
+        const cat=cats.find(x=>x.id===c.id);
+        return `${cat?.icon||""} ${t.categories[c.id]||c.id}: ${fmt(c.total)}`;
+      }).join(", ");
+      const prompt=lang==="en"
+        ?`I am a user in ${countryName}. My top expense categories this month: ${summary}. Total: ${fmt(totalExpenses)}. Give me 4 practical money-saving tips and suggest specific cheaper alternatives (stores, apps, brands) for my biggest expenses. Format as JSON array: [{"category":"id","tip":"actionable tip","saving":"estimated savings description","stores":["store1","store2"],"icon":"emoji"}]. Be specific to ${countryName}.`
+        :`Soy un usuario en ${countryName}. Mis mayores gastos este mes: ${summary}. Total: ${fmt(totalExpenses)}. Dame 4 consejos prácticos de ahorro y sugiere alternativas más económicas específicas (tiendas, apps, marcas) para mis mayores gastos. Formato JSON sin markdown: [{"category":"id","tip":"consejo accionable","saving":"descripción del ahorro estimado","stores":["tienda1","tienda2"],"icon":"emoji"}]. Sé específico para ${countryName}.`;
+      const resp=await fetch("https://api.anthropic.com/v1/messages",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({
+          model:"claude-sonnet-4-20250514",
+          max_tokens:1000,
+          messages:[{role:"user",content:prompt}]
+        })
+      });
+      const data=await resp.json();
+      const text=data.content?.[0]?.text||"[]";
+      const clean=text.replace(/```json|```/g,"").trim();
+      const parsed=JSON.parse(clean);
+      setSuggestions(Array.isArray(parsed)?parsed:[]);
+      setDone(true);
+      showToast(lang==="en"?"💡 Savings tips ready!":"💡 ¡Consejos de ahorro listos!","success");
+    }catch(err){
+      showToast(lang==="en"?"Could not load suggestions":"No se pudieron cargar sugerencias","warn");
+    }
+    setLoading(false);
+  };
+
+  return(
+    <div style={{...SS.card,marginBottom:14}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
+        <div style={{fontSize:12,fontWeight:700,color:"#34d399",letterSpacing:1.5,textTransform:"uppercase"}}>
+          💡 {t.suggestTitle}
+        </div>
+        <button onClick={fetchSuggestions} disabled={loading} style={{background:"linear-gradient(135deg,#22c55e,#16a34a)",border:"none",color:"#fff",borderRadius:20,padding:"7px 14px",fontSize:12,fontWeight:700,cursor:"pointer",display:"flex",alignItems:"center",gap:6}}>
+          {loading?<span style={{width:12,height:12,border:"2px solid rgba(255,255,255,.3)",borderTopColor:"#fff",borderRadius:"50%",animation:"spin .8s linear infinite",display:"inline-block"}}/>:"✨"}
+          {loading?t.suggestLoading:(lang==="en"?"Analyze":"Analizar")}
+        </button>
+      </div>
+
+      {/* Top spending summary */}
+      {topCats.length>0&&(
+        <div style={{marginBottom:14}}>
+          {topCats.slice(0,3).map((c,i)=>{
+            const cat=CATS_DEF.find(x=>x.id===c.id);
+            const pct=totalExpenses>0?Math.round((c.total/totalExpenses)*100):0;
+            return(
+              <div key={c.id} style={{display:"flex",alignItems:"center",gap:10,marginBottom:8}}>
+                <span style={{fontSize:18,width:28}}>{cat?.icon}</span>
+                <div style={{flex:1}}>
+                  <div style={{display:"flex",justifyContent:"space-between",marginBottom:3}}>
+                    <span style={{fontSize:12,fontWeight:600}}>{t.categories[c.id]||c.id}</span>
+                    <span style={{fontSize:12,fontWeight:700,color:cat?.color,fontFamily:"var(--font-mono)"}}>{fmt(c.total)}</span>
+                  </div>
+                  <div style={{background:"rgba(255,255,255,.07)",borderRadius:99,height:4,overflow:"hidden"}}>
+                    <div style={{height:"100%",width:`${pct}%`,background:cat?.color,borderRadius:99,transition:"width .6s"}}/>
+                  </div>
+                </div>
+                <span style={{fontSize:11,color:"#475569",width:30,textAlign:"right"}}>{pct}%</span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* AI Suggestions */}
+      {suggestions.map((s,i)=>(
+        <div key={i} style={{background:"rgba(34,197,94,.06)",borderRadius:14,padding:"14px",marginBottom:10,border:"1px solid rgba(34,197,94,.15)"}}>
+          <div style={{display:"flex",alignItems:"flex-start",gap:10,marginBottom:8}}>
+            <span style={{fontSize:22}}>{s.icon||"💡"}</span>
+            <div style={{flex:1}}>
+              <div style={{fontSize:13,fontWeight:700,color:"#e2e8f0",marginBottom:4,lineHeight:1.4}}>{s.tip}</div>
+              <div style={{fontSize:12,color:"#22c55e",fontWeight:600}}>{s.saving}</div>
+            </div>
+          </div>
+          {s.stores&&s.stores.length>0&&(
+            <div style={{display:"flex",flexWrap:"wrap",gap:6,marginTop:8}}>
+              {s.stores.map((store,j)=>(
+                <span key={j} style={{background:"rgba(255,255,255,.06)",borderRadius:20,padding:"4px 10px",fontSize:11,fontWeight:600,color:"#94a3b8",border:"1px solid rgba(255,255,255,.08)"}}>{store}</span>
+              ))}
+            </div>
+          )}
+        </div>
+      ))}
+
+      {!done&&suggestions.length===0&&(
+        <div style={{textAlign:"center",padding:"16px 0",color:"#334155"}}>
+          <div style={{fontSize:32,marginBottom:8}}>🔍</div>
+          <div style={{fontSize:12,color:"#475569"}}>{lang==="en"?"Click Analyze to get personalized saving tips":"Presiona Analizar para obtener consejos personalizados"}</div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════
+// PHOTO CAPTURE MODAL
+// ═══════════════════════════════════════════════════════
+function PhotoModal({onClose,onSave,showToast,lang,cats,fmt}){
+  const t=T[lang];
+  const [photo,setPhoto]=useState(null);
+  const [selCat,setSelCat]=useState("food");
+  const [amount,setAmount]=useState("");
+  const [description,setDescription]=useState("");
+  const [date,setDate]=useState(todayStr());
+  const [analyzing,setAnalyzing]=useState(false);
+  const fileRef=useRef();
+
+  const handleFile=e=>{
+    const file=e.target.files[0];if(!file)return;
+    const reader=new FileReader();
+    reader.onload=ev=>setPhoto(ev.target.result);
+    reader.readAsDataURL(file);
+  };
+
+  const analyzePhoto=async()=>{
+    if(!photo)return;
+    setAnalyzing(true);
+    try{
+      const base64=photo.split(",")[1];
+      const mediaType=photo.split(";")[0].split(":")[1];
+      const prompt=lang==="en"
+        ?`Analyze this receipt/invoice. Respond ONLY with JSON (no markdown): {"total":number,"description":"short description","category":"one of: food,restaurant,utilities,gas,health,entertainment,education,clothing,transport,housing,toll,savings,taxes,other","currency":"USD or COP or other","tax_amount":number_or_0,"store_name":"store name or empty"}. If not a receipt set total:0.`
+        :`Analiza esta factura/recibo. Responde SOLO con JSON sin markdown: {"total":número,"description":"descripción corta","category":"una de: food,restaurant,utilities,gas,health,entertainment,education,clothing,transport,housing,toll,savings,taxes,other","currency":"USD o COP u otra","tax_amount":número_o_0,"store_name":"nombre tienda o vacío"}. Si no es factura pon total:0.`;
+      const resp=await fetch("https://api.anthropic.com/v1/messages",{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:500,messages:[{role:"user",content:[{type:"image",source:{type:"base64",media_type:mediaType,data:base64}},{type:"text",text:prompt}]}]})
+      });
+      const data=await resp.json();
+      const text=data.content?.[0]?.text||"{}";
+      const parsed=JSON.parse(text.replace(/```json|```/g,"").trim());
+      if(parsed.total>0)setAmount(String(parsed.total));
+      if(parsed.description)setDescription(parsed.description+(parsed.store_name?` — ${parsed.store_name}`:""));
+      if(parsed.category)setSelCat(parsed.category);
+      showToast(lang==="en"?"✨ Receipt analyzed!":"✨ Factura analizada!","success");
+    }catch(err){showToast(lang==="en"?"Manual input needed":"Análisis manual requerido","warn");}
+    setAnalyzing(false);
+  };
+
+  const handleSave=()=>{
+    const amt=parseFloat(String(amount).replace(/\./g,"").replace(",","."));
+    if(!amt||isNaN(amt)||amt<=0)return showToast(lang==="en"?"Enter the amount":"Ingresa el monto","error");
+    const cat=cats.find(c=>c.id===selCat);
+    onSave({category:selCat,type:cat.type,amount:amt,description:description||t.categories[selCat]||selCat,date,photo});
+  };
+
+  return(
+    <div style={SS.overlay} onClick={e=>{if(e.target===e.currentTarget)onClose();}}>
+      <div style={{...SS.sheet,maxHeight:"92vh",overflowY:"auto"}}>
+        <div style={SS.drag}/>
+        <div style={{fontSize:18,fontWeight:700,marginBottom:6,letterSpacing:-.3}}>📸 {t.captureReceipt}</div>
+        <div style={{fontSize:13,color:"#475569",marginBottom:20}}>{lang==="en"?"Take a photo and AI will fill in the details":"Toma una foto y la IA completará los datos"}</div>
+
+        <div onClick={()=>fileRef.current.click()} style={{border:`2px dashed ${photo?"rgba(99,102,241,.4)":"rgba(99,102,241,.25)"}`,borderRadius:18,padding:"24px 20px",textAlign:"center",cursor:"pointer",marginBottom:16,background:photo?"transparent":"rgba(99,102,241,.04)",overflow:"hidden",position:"relative",transition:"all .2s"}}>
+          {photo
+            ?<img src={photo} style={{width:"100%",borderRadius:12,maxHeight:220,objectFit:"contain"}} alt="receipt"/>
+            :<div>
+              <div style={{fontSize:40,marginBottom:8}}>📷</div>
+              <div style={{fontSize:14,color:"#64748b",fontWeight:600}}>{t.tapToPhoto}</div>
+              <div style={{fontSize:11,color:"#334155",marginTop:4}}>{lang==="en"?"Camera or gallery":"Cámara o galería"}</div>
+            </div>
+          }
+        </div>
+        <input ref={fileRef} type="file" accept="image/*" capture="environment" onChange={handleFile} style={{display:"none"}}/>
+
+        {photo&&(
+          <button onClick={analyzePhoto} disabled={analyzing} style={{...SS.btnPri,width:"100%",marginBottom:16,background:"linear-gradient(135deg,#06b6d4,#0ea5e9)",display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
+            {analyzing?<span style={{width:16,height:16,border:"2px solid rgba(255,255,255,.3)",borderTopColor:"#fff",borderRadius:"50%",animation:"spin .8s linear infinite",display:"inline-block"}}/>:"✨"}
+            {analyzing?t.analyzing:t.analyzeAI}
+          </button>
+        )}
+
+        <label style={SS.label}>{t.category}</label>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(5,1fr)",gap:6,marginBottom:16,maxHeight:180,overflowY:"auto"}}>
+          {cats.map(c=>(
+            <button key={c.id} onClick={()=>setSelCat(c.id)} style={{padding:"8px 2px",borderRadius:12,border:`2px solid ${selCat===c.id?c.color:"transparent"}`,background:selCat===c.id?`${c.color}20`:"rgba(255,255,255,.03)",cursor:"pointer",textAlign:"center",transition:"all .15s"}}>
+              <div style={{fontSize:18}}>{c.icon}</div>
+              <div style={{fontSize:8.5,color:selCat===c.id?c.color:"#64748b",marginTop:2,fontWeight:700,lineHeight:1.2}}>{(t.categories[c.id]||c.id).slice(0,8)}</div>
+            </button>
+          ))}
+        </div>
+
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginBottom:12}}>
+          <div><label style={SS.label}>{t.amount}</label><input value={amount} onChange={e=>setAmount(e.target.value)} type="number" placeholder="0" style={SS.input}/></div>
+          <div><label style={SS.label}>{t.date}</label><input value={date} onChange={e=>setDate(e.target.value)} type="date" style={{...SS.input,fontSize:13}}/></div>
+        </div>
+        <div style={{marginBottom:20}}>
+          <label style={SS.label}>{t.description}</label>
+          <input value={description} onChange={e=>setDescription(e.target.value)} placeholder={lang==="en"?"e.g. Weekend groceries…":"Ej: Mercado fin de semana…"} style={SS.input}/>
+        </div>
+        <div style={{display:"flex",gap:10}}>
+          <button style={{...SS.btnSec,flex:1}} onClick={onClose}>{t.cancel}</button>
+          <button style={{...SS.btnPri,flex:2}} onClick={handleSave}>{t.save}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════
+// REPORTS SCREEN
+// ═══════════════════════════════════════════════════════
+function ReportsScreen({txs,country,usState,lang,fmt,showToast}){
+  const t=T[lang];
+  const [rtype,setRtype]=useState("monthly");
+  const [selMonth,setSelMonth]=useState(new Date().getMonth());
+  const [selYear,setSelYear]=useState(new Date().getFullYear());
+  const [selDay,setSelDay]=useState(todayStr());
+  const now=new Date();
+  const cats=CATS_DEF;
+
+  const daily=useMemo(()=>txs.filter(x=>x.date===selDay),[txs,selDay]);
+  const monthly=useMemo(()=>txs.filter(x=>{const d=new Date(x.date);return d.getMonth()===selMonth&&d.getFullYear()===selYear;}),[txs,selMonth,selYear]);
+  const annual=useMemo(()=>txs.filter(x=>new Date(x.date).getFullYear()===selYear),[txs,selYear]);
+  const chosen=rtype==="daily"?daily:rtype==="monthly"?monthly:rtype==="annual"?annual:monthly;
+  const totalIn=chosen.filter(x=>x.type==="income").reduce((s,x)=>s+x.amount,0);
+  const totalOut=chosen.filter(x=>x.type==="expense").reduce((s,x)=>s+x.amount,0);
+  const balance=totalIn-totalOut;
+
+  const projection=useMemo(()=>{
+    const m=now.getMonth(),y=now.getFullYear();
+    let months=[];
+    for(let i=2;i>=0;i--){let mm=m-i,yy=y;if(mm<0){mm+=12;yy--;}months.push({mm,yy});}
+    const outs=months.map(({mm,yy})=>txs.filter(x=>{const d=new Date(x.date);return d.getMonth()===mm&&d.getFullYear()===yy&&x.type==="expense";}).reduce((s,x)=>s+x.amount,0));
+    const ins=months.map(({mm,yy})=>txs.filter(x=>{const d=new Date(x.date);return d.getMonth()===mm&&d.getFullYear()===yy&&x.type==="income";}).reduce((s,x)=>s+x.amount,0));
+    const avgOut=outs.reduce((s,v)=>s+v,0)/3;
+    const avgIn=ins.reduce((s,v)=>s+v,0)/3;
+    const rem=12-now.getMonth();
+    const ytdOut=txs.filter(x=>new Date(x.date).getFullYear()===y&&x.type==="expense").reduce((s,x)=>s+x.amount,0);
+    const ytdIn=txs.filter(x=>new Date(x.date).getFullYear()===y&&x.type==="income").reduce((s,x)=>s+x.amount,0);
+    return{avgOut,avgIn,projOut:ytdOut+avgOut*rem,projIn:ytdIn+avgIn*rem,outs,ins};
+  },[txs]);
+
+  const byCat=cats.filter(c=>c.type==="expense").map(c=>({...c,total:chosen.filter(x=>x.category===c.id).reduce((s,x)=>s+x.amount,0)})).filter(c=>c.total>0).sort((a,b)=>b.total-a.total);
+  const maxCat=byCat.length>0?byCat[0].total:1;
+
+  const monthlyBreakdown=t.months.map((mo,i)=>{
+    const mt=txs.filter(x=>{const d=new Date(x.date);return d.getMonth()===i&&d.getFullYear()===selYear;});
+    return{mo,out:mt.filter(x=>x.type==="expense").reduce((s,x)=>s+x.amount,0),inn:mt.filter(x=>x.type==="income").reduce((s,x)=>s+x.amount,0)};
+  });
+  const maxBar=Math.max(...monthlyBreakdown.map(m=>Math.max(m.out,m.inn)),1);
+
+  const exportCSV=()=>{
+    const rows=[["Date","Category","Description","Type","Amount"],...chosen.map(x=>[x.date,t.categories[x.category]||x.category,x.description,x.type,x.amount])];
+    const csv=rows.map(r=>r.join(",")).join("\n");
+    const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8;"});
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+    a.download=`consciencia_${rtype}_${selYear}.csv`;a.click();
+  };
+
+  return(
+    <div style={{padding:"0 20px 110px"}}>
+      {/* Type tabs */}
+      <div style={{display:"flex",gap:6,marginBottom:18,overflowX:"auto",paddingBottom:2}}>
+        {[["daily","📅",t.daily],["monthly","📆",t.monthly],["annual","📊",t.annual],["projection","🔮",t.projection]].map(([v,ic,lb])=>(
+          <button key={v} onClick={()=>setRtype(v)} style={{flexShrink:0,padding:"7px 14px",borderRadius:20,border:"none",cursor:"pointer",fontSize:12,fontWeight:700,background:rtype===v?"linear-gradient(135deg,#6366f1,#818cf8)":"rgba(255,255,255,.05)",color:rtype===v?"#fff":"#64748b"}}>
+            {ic} {lb}
+          </button>
+        ))}
+      </div>
+
+      {rtype==="daily"&&<div style={{marginBottom:16}}><label style={SS.label}>{t.date}</label><input value={selDay} onChange={e=>setSelDay(e.target.value)} type="date" style={SS.input}/></div>}
+      {rtype==="monthly"&&(
+        <div style={{display:"flex",gap:6,marginBottom:14,overflowX:"auto",paddingBottom:2}}>
+          {t.months.map((m,i)=><button key={m} onClick={()=>setSelMonth(i)} style={{flexShrink:0,padding:"5px 11px",borderRadius:20,border:"none",cursor:"pointer",fontSize:11,fontWeight:700,background:selMonth===i?"linear-gradient(135deg,#6366f1,#818cf8)":"rgba(255,255,255,.05)",color:selMonth===i?"#fff":"#64748b"}}>{m}</button>)}
+        </div>
+      )}
+      {(rtype==="monthly"||rtype==="annual")&&(
+        <div style={{display:"flex",gap:6,marginBottom:18,justifyContent:"center"}}>
+          {[selYear-1,selYear,selYear+1].map(y=><button key={y} onClick={()=>setSelYear(y)} style={{padding:"5px 16px",borderRadius:20,border:"none",cursor:"pointer",fontSize:12,fontWeight:700,background:selYear===y?"rgba(99,102,241,.6)":"rgba(255,255,255,.05)",color:selYear===y?"#fff":"#64748b"}}>{y}</button>)}
+        </div>
+      )}
+
+      {/* Summary cards */}
+      {rtype!=="projection"&&(
+        <>
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8,marginBottom:16}}>
+            {[{l:t.income,v:totalIn,c:"#22c55e"},{l:t.expense,v:totalOut,c:"#f87171"},{l:t.balance,v:balance,c:balance>=0?"#22c55e":"#f87171"}].map((x,i)=>(
+              <div key={i} style={{background:"rgba(255,255,255,.04)",borderRadius:14,padding:"12px 10px",border:"1px solid rgba(255,255,255,.07)",textAlign:"center"}}>
+                <div style={{fontSize:9,color:"#475569",textTransform:"uppercase",letterSpacing:1,fontWeight:700,marginBottom:4}}>{x.l}</div>
+                <div style={{fontSize:13,fontWeight:800,color:x.c,fontFamily:"var(--font-mono)"}}>{fmt(x.v)}</div>
+              </div>
+            ))}
+          </div>
+
+          {/* Category breakdown */}
+          <div style={{fontSize:11,fontWeight:700,color:"#475569",letterSpacing:1.5,textTransform:"uppercase",marginBottom:10}}>{t.analysis}</div>
+          {byCat.length===0
+            ?<div style={{textAlign:"center",padding:"32px 20px",color:"#334155",fontSize:13}}>{t.noTx}</div>
+            :byCat.map(cat=>(
+              <div key={cat.id} style={{...SS.card,marginBottom:8,display:"flex",alignItems:"center",gap:10}}>
+                <div style={{width:38,height:38,borderRadius:10,background:`${cat.color}18`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:18,flexShrink:0}}>{cat.icon}</div>
+                <div style={{flex:1,minWidth:0}}>
+                  <div style={{display:"flex",justifyContent:"space-between",marginBottom:5}}>
+                    <span style={{fontSize:13,fontWeight:600}}>{t.categories[cat.id]||cat.id}</span>
+                    <span style={{fontSize:13,fontWeight:700,color:cat.color,fontFamily:"var(--font-mono)"}}>{fmt(cat.total)}</span>
+                  </div>
+                  <div style={{background:"rgba(255,255,255,.07)",borderRadius:99,height:4,overflow:"hidden"}}>
+                    <div style={{height:"100%",width:`${(cat.total/maxCat)*100}%`,background:cat.color,borderRadius:99,transition:"width .5s"}}/>
+                  </div>
+                </div>
+                <span style={{fontSize:11,color:"#475569",width:30,textAlign:"right",flexShrink:0}}>{totalOut>0?Math.round((cat.total/totalOut)*100):0}%</span>
+              </div>
+            ))
+          }
+
+          {/* Annual bar chart */}
+          {rtype==="annual"&&(
+            <div style={{...SS.card,marginTop:16}}>
+              <div style={{fontSize:11,fontWeight:700,color:"#475569",letterSpacing:1.5,textTransform:"uppercase",marginBottom:14}}>Monthly Overview {selYear}</div>
+              <div style={{display:"flex",gap:4,alignItems:"flex-end",height:90}}>
+                {monthlyBreakdown.map((m,i)=>(
+                  <div key={i} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",gap:2}}>
+                    <div style={{width:"100%",display:"flex",flexDirection:"column",gap:1,alignItems:"center"}}>
+                      <div style={{width:"100%",background:"#22c55e55",borderRadius:"3px 3px 0 0",height:`${Math.round((m.inn/maxBar)*70)}px`,minHeight:m.inn>0?2:0}}/>
+                      <div style={{width:"100%",background:"#f8717155",borderRadius:"3px 3px 0 0",height:`${Math.round((m.out/maxBar)*70)}px`,minHeight:m.out>0?2:0}}/>
+                    </div>
+                    <div style={{fontSize:8,color:"#334155",fontWeight:700}}>{m.mo}</div>
+                  </div>
+                ))}
+              </div>
+              <div style={{display:"flex",gap:16,marginTop:10,justifyContent:"center"}}>
+                <div style={{display:"flex",alignItems:"center",gap:5,fontSize:11,color:"#64748b"}}><div style={{width:8,height:8,borderRadius:2,background:"#22c55e55"}}/>{t.income}</div>
+                <div style={{display:"flex",alignItems:"center",gap:5,fontSize:11,color:"#64748b"}}><div style={{width:8,height:8,borderRadius:2,background:"#f8717155"}}/>{t.expense}</div>
+              </div>
+            </div>
+          )}
+
+          <button onClick={exportCSV} style={{...SS.btnSec,width:"100%",marginTop:16,display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
+            📥 {t.exportCSV}
+          </button>
+        </>
+      )}
+
+      {/* PROJECTION */}
+      {rtype==="projection"&&(
+        <div>
+          <div style={{...SS.card,marginBottom:12,background:"rgba(99,102,241,.08)",border:"1px solid rgba(99,102,241,.2)"}}>
+            <div style={{fontSize:11,fontWeight:700,color:"#818cf8",letterSpacing:1.5,textTransform:"uppercase",marginBottom:12}}>{t.avgMonthly} (3 {lang==="en"?"months":"meses"})</div>
+            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+              <div style={{background:"rgba(248,113,113,.1)",borderRadius:12,padding:"12px"}}>
+                <div style={{fontSize:10,color:"#64748b",textTransform:"uppercase",letterSpacing:1,marginBottom:4}}>{t.expense}</div>
+                <div style={{fontSize:18,fontWeight:800,color:"#f87171",fontFamily:"var(--font-mono)"}}>{fmt(projection.avgOut)}</div>
+              </div>
+              <div style={{background:"rgba(34,197,94,.1)",borderRadius:12,padding:"12px"}}>
+                <div style={{fontSize:10,color:"#64748b",textTransform:"uppercase",letterSpacing:1,marginBottom:4}}>{t.income}</div>
+                <div style={{fontSize:18,fontWeight:800,color:"#22c55e",fontFamily:"var(--font-mono)"}}>{fmt(projection.avgIn)}</div>
+              </div>
+            </div>
+          </div>
+          <div style={{...SS.card,marginBottom:12,background:"rgba(251,191,36,.07)",border:"1px solid rgba(251,191,36,.2)"}}>
+            <div style={{fontSize:11,fontWeight:700,color:"#fbbf24",letterSpacing:1.5,textTransform:"uppercase",marginBottom:8}}>🔮 {t.projectedYear} {now.getFullYear()}</div>
+            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:12}}>
+              <div style={{background:"rgba(248,113,113,.1)",borderRadius:12,padding:"12px"}}>
+                <div style={{fontSize:10,color:"#64748b",textTransform:"uppercase",letterSpacing:1,marginBottom:4}}>{lang==="en"?"Est. Expenses":"Gasto estimado"}</div>
+                <div style={{fontSize:16,fontWeight:800,color:"#f87171",fontFamily:"var(--font-mono)"}}>{fmt(projection.projOut)}</div>
+                <div style={{fontSize:10,color:"#475569",marginTop:4}}>~{fmt(projection.projOut/12)}/mo</div>
+              </div>
+              <div style={{background:"rgba(34,197,94,.1)",borderRadius:12,padding:"12px"}}>
+                <div style={{fontSize:10,color:"#64748b",textTransform:"uppercase",letterSpacing:1,marginBottom:4}}>{lang==="en"?"Est. Income":"Ingreso estimado"}</div>
+                <div style={{fontSize:16,fontWeight:800,color:"#22c55e",fontFamily:"var(--font-mono)"}}>{fmt(projection.projIn)}</div>
+                <div style={{fontSize:10,color:"#475569",marginTop:4}}>~{fmt(projection.projIn/12)}/mo</div>
+              </div>
+            </div>
+            <div style={{background:"rgba(255,255,255,.04)",borderRadius:12,padding:"12px 14px"}}>
+              <div style={{fontSize:11,color:"#94a3b8",fontWeight:700,marginBottom:4}}>{t.balance}</div>
+              <div style={{fontSize:22,fontWeight:800,color:projection.projIn>=projection.projOut?"#22c55e":"#f87171",fontFamily:"var(--font-mono)"}}>{fmt(projection.projIn-projection.projOut)}</div>
+              <div style={{fontSize:12,color:"#64748b",marginTop:4}}>{projection.projIn>=projection.projOut?t.healthyFinance:t.warningFinance}</div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tax breakdown in reports */}
+      <TaxCalculator txs={txs} country={country} usState={usState} lang={lang} fmt={fmt}/>
+
+      {/* Savings suggestions */}
+      <SavingsSuggestions txs={txs} country={country} lang={lang} fmt={fmt} showToast={showToast}/>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════
+// ALERTS SCREEN
+// ═══════════════════════════════════════════════════════
+function AlertsScreen({alerts,onAdd,onDelete,lang,fmt}){
+  const t=T[lang];
+  const [showForm,setShowForm]=useState(false);
+  const [form,setForm]=useState({service:"internet",day:"1",amount:""});
+  const svcs=SVCS_DEF.map(s=>({...s,label:t.services[s.id]||s.id}));
+
+  const save=()=>{
+    if(!form.day||parseInt(form.day)<1||parseInt(form.day)>31)return;
+    onAdd({...form,day:parseInt(form.day)});
+    setForm({service:"internet",day:"1",amount:""});
+    setShowForm(false);
+  };
+
+  return(
+    <div style={{padding:"0 20px 110px"}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}>
+        <div style={{fontSize:11,fontWeight:700,color:"#475569",letterSpacing:2,textTransform:"uppercase"}}>{t.alerts}</div>
+        <button onClick={()=>setShowForm(true)} style={{background:"rgba(251,191,36,.12)",border:"1px solid rgba(251,191,36,.25)",color:"#fbbf24",borderRadius:20,padding:"7px 14px",fontSize:12,fontWeight:700,cursor:"pointer"}}>+ {lang==="en"?"New":"Nueva"}</button>
+      </div>
+      {alerts.length===0
+        ?<div style={{textAlign:"center",padding:"48px 20px",color:"#334155"}}><div style={{fontSize:44}}>🔔</div><div style={{marginTop:12,fontWeight:600,color:"#475569",fontSize:15}}>{t.noAlerts}</div></div>
+        :alerts.map(al=>{
+          const svc=svcs.find(s=>s.id===al.service);
+          const d=new Date().getDate(),diff=al.day-d;
+          const urgent=diff>=0&&diff<=3,warn=diff>=0&&diff<=7;
+          return(
+            <div key={al.id} style={{display:"flex",alignItems:"center",gap:12,...SS.card,marginBottom:10,background:urgent?"rgba(239,68,68,.08)":warn?"rgba(251,191,36,.06)":"rgba(255,255,255,.04)",border:`1px solid ${urgent?"rgba(239,68,68,.25)":warn?"rgba(251,191,36,.2)":"rgba(255,255,255,.07)"}`}}>
+              <div style={{fontSize:28}}>{svc?.icon}</div>
+              <div style={{flex:1}}>
+                <div style={{fontSize:14,fontWeight:700}}>{svc?.label}</div>
+                <div style={{fontSize:12,color:"#64748b"}}>{lang==="en"?"Day":"Día"} {al.day} {lang==="en"?"of each month":"de cada mes"}</div>
+                {al.amount&&<div style={{fontSize:12,color:"#94a3b8",fontFamily:"var(--font-mono)"}}>~{fmt(parseFloat(al.amount))}</div>}
+              </div>
+              <div style={{textAlign:"right"}}>
+                {diff>=0&&diff<=7
+                  ?<div style={{fontSize:12,fontWeight:700,color:urgent?"#f87171":"#fbbf24",background:urgent?"rgba(239,68,68,.15)":"rgba(251,191,36,.15)",borderRadius:20,padding:"4px 10px"}}>{diff===0?t.dueToday:diff+"d"}</div>
+                  :<div style={{fontSize:12,color:"#475569"}}>Day {al.day}</div>
+                }
+                <button onClick={()=>onDelete(al.id)} style={{background:"none",border:"none",color:"#334155",cursor:"pointer",fontSize:18,marginTop:4}}>×</button>
+              </div>
+            </div>
+          );
+        })
+      }
+      {showForm&&(
+        <div style={SS.overlay} onClick={e=>{if(e.target===e.currentTarget)setShowForm(false);}}>
+          <div style={SS.sheet}>
+            <div style={SS.drag}/>
+            <div style={{fontSize:18,fontWeight:700,marginBottom:18}}>{t.newAlert}</div>
+            <label style={SS.label}>{t.service}</label>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:7,marginBottom:16}}>
+              {svcs.map(svc=>(
+                <button key={svc.id} onClick={()=>setForm(f=>({...f,service:svc.id}))} style={{padding:"9px 3px",borderRadius:12,border:`2px solid ${form.service===svc.id?"#fbbf24":"transparent"}`,background:form.service===svc.id?"rgba(251,191,36,.15)":"rgba(255,255,255,.04)",cursor:"pointer",textAlign:"center"}}>
+                  <div style={{fontSize:18}}>{svc.icon}</div>
+                  <div style={{fontSize:9,color:"#94a3b8",marginTop:3,fontWeight:700}}>{svc.label.slice(0,8)}</div>
+                </button>
+              ))}
+            </div>
+            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginBottom:20}}>
+              <div><label style={SS.label}>{t.dayOfMonth}</label><input value={form.day} onChange={e=>setForm(f=>({...f,day:e.target.value}))} type="number" min="1" max="31" placeholder="15" style={SS.input}/></div>
+              <div><label style={SS.label}>{t.approxValue}</label><input value={form.amount} onChange={e=>setForm(f=>({...f,amount:e.target.value}))} type="number" placeholder="0" style={SS.input}/></div>
+            </div>
+            <div style={{display:"flex",gap:10}}>
+              <button style={{...SS.btnSec,flex:1}} onClick={()=>setShowForm(false)}>{t.cancel}</button>
+              <button style={{...SS.btnPri,flex:2,background:"linear-gradient(135deg,#f59e0b,#fbbf24)"}} onClick={save}>{t.saveAlert}</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════
+// DOWNLOAD APP SCREEN
+// ═══════════════════════════════════════════════════════
+function DownloadScreen({lang,onInstall}){
+  const t=T[lang];
+  return(
+    <div style={{padding:"20px 20px 110px"}}>
+      <div style={{...SS.card,marginBottom:16,background:"linear-gradient(135deg,rgba(99,102,241,.12),rgba(139,92,246,.08))",border:"1px solid rgba(99,102,241,.2)",textAlign:"center",padding:"28px 20px"}}>
+        <div style={{width:72,height:72,borderRadius:22,background:"linear-gradient(135deg,#6366f1,#8b5cf6)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:34,margin:"0 auto 16px",boxShadow:"0 12px 40px rgba(99,102,241,.4)"}}>💡</div>
+        <div style={{fontSize:22,fontWeight:800,background:"linear-gradient(135deg,#a5b4fc,#34d399)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent",marginBottom:8,fontFamily:"var(--font-serif)",fontStyle:"italic"}}>{t.appName}</div>
+        <div style={{fontSize:13,color:"#475569",lineHeight:1.6,marginBottom:20}}>{t.appTagline}</div>
+        <button onClick={onInstall} style={{...SS.btnPri,width:"100%",marginBottom:10,display:"flex",alignItems:"center",justifyContent:"center",gap:10,animation:"glow 2s infinite"}}>
+          <span style={{fontSize:20}}>📲</span> {t.installBtn}
+        </button>
+        <div style={{fontSize:11,color:"#334155"}}>{t.pwaNote}</div>
+      </div>
+
+      {/* Store badges */}
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginBottom:16}}>
+        {[{icon:"🍎",label:t.iosNote,sub:"App Store",color:"#94a3b8"},{icon:"🤖",label:t.androidNote,sub:"Google Play",color:"#22c55e"}].map((s,i)=>(
+          <div key={i} style={{...SS.card,textAlign:"center",padding:"20px 12px",border:"1px solid rgba(255,255,255,.07)"}}>
+            <div style={{fontSize:32,marginBottom:8}}>{s.icon}</div>
+            <div style={{fontSize:11,fontWeight:700,color:s.color,marginBottom:2}}>{s.label}</div>
+            <div style={{fontSize:10,color:"#334155"}}>{s.sub}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Features list */}
+      <div style={{...SS.card,border:"1px solid rgba(255,255,255,.07)"}}>
+        <div style={{fontSize:12,fontWeight:700,color:"#94a3b8",letterSpacing:1.5,textTransform:"uppercase",marginBottom:14}}>{lang==="en"?"What's included":"Qué incluye"}</div>
+        {[
+          ["📸",lang==="en"?"Receipt capture with AI analysis":"Captura de facturas con análisis de IA"],
+          ["🏛️",lang==="en"?"US tax + Colombia IVA breakdown":"Desglose impuestos USA + IVA Colombia"],
+          ["💡",lang==="en"?"Smart savings suggestions":"Sugerencias de ahorro inteligentes"],
+          ["📊",lang==="en"?"Financial reports & projections":"Reportes financieros y proyecciones"],
+          ["🔔",lang==="en"?"Payment reminders":"Recordatorios de pagos"],
+          ["🌐",lang==="en"?"English & Spanish":"Inglés y Español"],
+          ["🔒",lang==="en"?"100% offline — your data stays private":"100% offline — tus datos son privados"],
+        ].map(([ic,lb],i)=>(
+          <div key={i} style={{display:"flex",alignItems:"center",gap:10,marginBottom:10,padding:"8px 0",borderBottom:i<6?"1px solid rgba(255,255,255,.04)":"none"}}>
+            <span style={{fontSize:18,width:28}}>{ic}</span>
+            <span style={{fontSize:13,color:"#94a3b8"}}>{lb}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════
+// LOGIN SCREEN
+// ═══════════════════════════════════════════════════════
+function LoginScreen({onLogin,lang,onToggleLang,showToast}){
+  const t=T[lang];
+  const [mode,setMode]=useState("login");
+  const [form,setForm]=useState({username:"",password:"",name:"",country:"CO",secQ:"0",secA:""});
+  const [loading,setLoading]=useState(false);
+  const [showPw,setShowPw]=useState(false);
+  const [recovery,setRecovery]=useState(false);
+
+  const handle=async()=>{
+    if(!form.username.trim()||!form.password.trim())return showToast(lang==="en"?"Fill in all fields":"Completa todos los campos","error");
+    setLoading(true);
+    await new Promise(r=>setTimeout(r,400));
+    if(mode==="login"){
+      const u=await dbGet("users",form.username.toLowerCase().trim());
+      if(!u||u.password!==hashPw(form.password))return(setLoading(false),showToast(lang==="en"?"Invalid credentials":"Credenciales incorrectas","error"));
+      localStorage.setItem("consciencia_pro_user",JSON.stringify(u));
+      onLogin(u);
+    } else {
+      if(!form.name.trim())return(setLoading(false),showToast(lang==="en"?"Enter your name":"Ingresa tu nombre","error"));
+      if(form.password.length<4)return(setLoading(false),showToast(lang==="en"?"Min 4 characters":"Mínimo 4 caracteres","error"));
+      const exists=await dbGet("users",form.username.toLowerCase().trim());
+      if(exists)return(setLoading(false),showToast(lang==="en"?"Username taken":"Usuario ya existe","error"));
+      const u={username:form.username.toLowerCase().trim(),password:hashPw(form.password),name:form.name.trim(),country:form.country,secQ:form.secQ,secA:form.secA.trim().toLowerCase(),created:Date.now()};
+      await dbPut("users",u);
+      localStorage.setItem("consciencia_pro_user",JSON.stringify(u));
+      onLogin(u);
+    }
+    setLoading(false);
+  };
+
+  const BG=<div style={{position:"absolute",inset:0,background:"radial-gradient(ellipse at 25% 25%,rgba(99,102,241,.18) 0%,transparent 50%),radial-gradient(ellipse at 75% 75%,rgba(20,184,166,.1) 0%,transparent 50%)",pointerEvents:"none"}}/>;
+  const secQs=SEC_QS[lang]||SEC_QS.en;
+  const Spinner=<span style={{width:18,height:18,border:"2px solid rgba(255,255,255,.3)",borderTopColor:"#fff",borderRadius:"50%",animation:"spin .8s linear infinite",display:"inline-block"}}/>;
+
+  if(recovery){
+    return <RecoveryScreen onBack={()=>setRecovery(false)} showToast={showToast} lang={lang}/>;
+  }
+
+  return(
+    <div style={{minHeight:"100vh",background:"#080a10",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"24px 20px",fontFamily:"var(--font)",position:"relative",overflow:"hidden"}}>
+      {BG}
+      <div style={{position:"absolute",top:20,right:20,zIndex:10}}><LangBtn lang={lang} onToggle={onToggleLang}/></div>
+      <div style={{position:"relative",zIndex:1,width:"100%",maxWidth:360,animation:"slideUp .4s ease"}}>
+        {/* Logo */}
+        <div style={{textAlign:"center",marginBottom:36}}>
+          <div style={{width:70,height:70,borderRadius:22,background:"linear-gradient(135deg,#6366f1,#8b5cf6)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:32,margin:"0 auto 16px",boxShadow:"0 12px 40px rgba(99,102,241,.45)",animation:"glow 3s infinite"}}>💡</div>
+          <div style={{fontSize:26,fontWeight:400,color:"#f1f5f9",fontFamily:"var(--font-serif)",fontStyle:"italic",marginBottom:4}}>{t.appName}</div>
+          <div style={{fontSize:13,color:"#475569"}}>{t.appTagline}</div>
+        </div>
+
+        {/* Mode toggle */}
+        <div style={{display:"flex",background:"rgba(255,255,255,.04)",borderRadius:14,padding:4,marginBottom:24,border:"1px solid rgba(255,255,255,.07)"}}>
+          {[[t.login,"login"],[t.register,"register"]].map(([lb,m])=>(
+            <button key={m} onClick={()=>setMode(m)} style={{flex:1,padding:"9px",borderRadius:10,border:"none",cursor:"pointer",fontSize:13,fontWeight:700,background:mode===m?"rgba(99,102,241,.7)":"transparent",color:mode===m?"#fff":"#475569",transition:"all .2s"}}>{lb}</button>
+          ))}
+        </div>
+
+        {mode==="register"&&(
+          <>
+            <div style={{marginBottom:14}}>
+              <label style={SS.label}>{t.fullName}</label>
+              <input value={form.name} onChange={e=>setForm(f=>({...f,name:e.target.value}))} placeholder="John Doe" style={SS.input}/>
+            </div>
+            <div style={{marginBottom:14}}>
+              <label style={SS.label}>{t.country}</label>
+              <select value={form.country} onChange={e=>setForm(f=>({...f,country:e.target.value}))} style={{...SS.input,color:"#f1f5f9"}}>
+                {COUNTRY_OPTS.map(c=><option key={c.id} value={c.id}>{c.label}</option>)}
+              </select>
+            </div>
+          </>
+        )}
+        <div style={{marginBottom:14}}>
+          <label style={SS.label}>{t.username}</label>
+          <input value={form.username} onChange={e=>setForm(f=>({...f,username:e.target.value}))} placeholder="@username" style={SS.input} autoCapitalize="none" autoCorrect="off"/>
+        </div>
+        <div style={{position:"relative",marginBottom:14}}>
+          <label style={SS.label}>{t.password}</label>
+          <input value={form.password} onChange={e=>setForm(f=>({...f,password:e.target.value}))} type={showPw?"text":"password"} placeholder="••••••" style={SS.input} onKeyDown={e=>e.key==="Enter"&&handle()}/>
+          <button onClick={()=>setShowPw(p=>!p)} style={{position:"absolute",right:14,bottom:13,background:"none",border:"none",color:"#475569",cursor:"pointer",fontSize:14}}>{showPw?"🙈":"👁️"}</button>
+        </div>
+        {mode==="register"&&(
+          <>
+            <div style={{marginBottom:14}}>
+              <label style={SS.label}>{t.secQ}</label>
+              <select value={form.secQ} onChange={e=>setForm(f=>({...f,secQ:e.target.value}))} style={{...SS.input,color:"#f1f5f9"}}>
+                {secQs.map((q,i)=><option key={i} value={String(i)}>{q}</option>)}
+              </select>
+            </div>
+            <div style={{marginBottom:20}}>
+              <label style={SS.label}>{t.secA}</label>
+              <input value={form.secA} onChange={e=>setForm(f=>({...f,secA:e.target.value}))} placeholder="..." style={SS.input}/>
+            </div>
+          </>
+        )}
+        {mode==="login"&&(
+          <div style={{textAlign:"right",marginBottom:20}}>
+            <button onClick={()=>setRecovery(true)} style={{background:"none",border:"none",color:"#6366f1",fontSize:13,cursor:"pointer",fontWeight:600,padding:"4px 0"}}>{t.forgotPw}</button>
+          </div>
+        )}
+        {mode==="register"&&<div style={{marginBottom:20}}/>}
+        <button onClick={handle} disabled={loading} style={{...SS.btnPri,width:"100%",opacity:loading?.7:1,display:"flex",alignItems:"center",justifyContent:"center",gap:8,letterSpacing:.5}}>
+          {loading?Spinner:null}
+          {mode==="login"?t.enterBtn:t.createBtn}
+        </button>
+        <div style={{textAlign:"center",marginTop:18,fontSize:12,color:"#1e293b",display:"flex",alignItems:"center",justifyContent:"center",gap:6}}>
+          🔒 {t.localData}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════
+// RECOVERY SCREEN
+// ═══════════════════════════════════════════════════════
+function RecoveryScreen({onBack,showToast,lang}){
+  const t=T[lang];
+  const [step,setStep]=useState("find");
+  const [nameInput,setNameInput]=useState("");
+  const [found,setFound]=useState([]);
+  const [sel,setSel]=useState(null);
+  const [secA,setSecA]=useState("");
+  const [pw,setPw]=useState("");
+  const [pw2,setPw2]=useState("");
+  const [loading,setLoading]=useState(false);
+  const secQs=SEC_QS[lang]||SEC_QS.en;
+
+  const findUser=async()=>{
+    if(!nameInput.trim())return showToast(lang==="en"?"Enter your name":"Ingresa tu nombre","error");
+    setLoading(true);await new Promise(r=>setTimeout(r,400));
+    const all=await dbGetAll("users");
+    const m=all.filter(u=>u.name.toLowerCase().includes(nameInput.toLowerCase().trim()));
+    setLoading(false);
+    if(m.length===0)return showToast(lang==="en"?"No account found":"No se encontró cuenta","error");
+    setFound(m);setStep("pick");
+  };
+
+  const resetPw=async()=>{
+    if(pw.length<4)return showToast(lang==="en"?"Min 4 chars":"Mínimo 4 caracteres","error");
+    if(pw!==pw2)return showToast(lang==="en"?"Passwords don't match":"Las contraseñas no coinciden","error");
+    if(sel.secA&&secA.trim().toLowerCase()!==sel.secA)return showToast(lang==="en"?"Wrong answer":"Respuesta incorrecta","error");
+    await dbPut("users",{...sel,password:hashPw(pw)});
+    showToast(t.pwUpdated,"success");setStep("done");
+  };
+
+  const BG=<div style={{position:"absolute",inset:0,background:"radial-gradient(ellipse at 30% 20%,rgba(99,102,241,.18) 0%,transparent 55%)",pointerEvents:"none"}}/>;
+  const base={minHeight:"100vh",background:"#080a10",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"24px 20px",fontFamily:"var(--font)",position:"relative",overflow:"hidden"};
+
+  return(
+    <div style={base}>{BG}
+      <div style={{position:"relative",zIndex:1,width:"100%",maxWidth:360}}>
+        <div style={{textAlign:"center",marginBottom:28}}>
+          <div style={{width:60,height:60,borderRadius:18,background:"linear-gradient(135deg,#6366f1,#8b5cf6)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:28,margin:"0 auto 14px",boxShadow:"0 12px 40px rgba(99,102,241,.4)"}}>🔐</div>
+          <div style={{fontSize:20,fontWeight:700,color:"#f1f5f9",marginBottom:4}}>{t.recovery}</div>
+        </div>
+        {step==="find"&&(
+          <>
+            <div style={{marginBottom:18}}>
+              <label style={SS.label}>{lang==="en"?"Full name used at registration":"Nombre completo con el que te registraste"}</label>
+              <input value={nameInput} onChange={e=>setNameInput(e.target.value)} placeholder="John Doe" style={SS.input} onKeyDown={e=>e.key==="Enter"&&findUser()}/>
+            </div>
+            <button onClick={findUser} disabled={loading} style={{...SS.btnPri,width:"100%",marginBottom:12,display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
+              {loading?<span style={{width:16,height:16,border:"2px solid rgba(255,255,255,.3)",borderTopColor:"#fff",borderRadius:"50%",animation:"spin .8s linear infinite",display:"inline-block"}}/>:"🔍"} {t.findAccount}
+            </button>
+          </>
+        )}
+        {step==="pick"&&found.map(u=>(
+          <button key={u.username} onClick={()=>{setSel(u);setStep("reset");}} style={{width:"100%",textAlign:"left",background:"rgba(99,102,241,.08)",border:"1px solid rgba(99,102,241,.2)",borderRadius:14,padding:"14px 16px",marginBottom:10,cursor:"pointer",display:"flex",alignItems:"center",gap:12}}>
+            <div style={{width:40,height:40,borderRadius:12,background:"linear-gradient(135deg,#6366f1,#8b5cf6)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:18,flexShrink:0}}>👤</div>
+            <div><div style={{fontSize:14,fontWeight:700,color:"#f1f5f9"}}>{u.name}</div><div style={{fontSize:12,color:"#475569"}}>@{u.username}</div></div>
+          </button>
+        ))}
+        {step==="reset"&&sel&&(
+          <>
+            {sel.secA&&(
+              <div style={{marginBottom:14}}>
+                <label style={SS.label}>{secQs[parseInt(sel.secQ)]||t.secQ}</label>
+                <input value={secA} onChange={e=>setSecA(e.target.value)} placeholder="..." style={SS.input}/>
+              </div>
+            )}
+            <div style={{marginBottom:14}}>
+              <label style={SS.label}>{t.newPw}</label>
+              <input value={pw} onChange={e=>setPw(e.target.value)} type="password" placeholder="••••••" style={SS.input}/>
+            </div>
+            <div style={{marginBottom:20}}>
+              <label style={SS.label}>{t.confirmPw}</label>
+              <input value={pw2} onChange={e=>setPw2(e.target.value)} type="password" placeholder="••••••" style={SS.input} onKeyDown={e=>e.key==="Enter"&&resetPw()}/>
+            </div>
+            <button onClick={resetPw} style={{...SS.btnPri,width:"100%",marginBottom:12}}>{t.updatePw}</button>
+          </>
+        )}
+        {step==="done"&&(
+          <div style={{textAlign:"center",padding:"20px"}}>
+            <div style={{fontSize:48,marginBottom:12}}>✅</div>
+            <div style={{fontSize:16,fontWeight:700,color:"#22c55e",marginBottom:8}}>{t.pwUpdated}</div>
+          </div>
+        )}
+        <button onClick={onBack} style={{...SS.btnSec,width:"100%"}}>{t.backToLogin}</button>
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════
+// MAIN APP
+// ═══════════════════════════════════════════════════════
+function AppConsciencia(){
+  const [user,setUser]=useState(null);
+  const [txs,setTxs]=useState([]);
+  const [alerts,setAlerts]=useState([]);
+  const [tab,setTab]=useState("dashboard");
+  const [showTx,setShowTx]=useState(false);
+  const [showPhoto,setShowPhoto]=useState(false);
+  const [editTx,setEditTx]=useState(null);
+  const [toast,setToast]=useState(null);
+  const [fMonth,setFMonth]=useState(new Date().getMonth());
+  const [fYear,setFYear]=useState(new Date().getFullYear());
+  const [showFAB,setShowFAB]=useState(false);
+  const [lang,setLang]=useState(()=>localStorage.getItem("consciencia_lang")||"es");
+  const [deferredPrompt,setDeferredPrompt]=useState(null);
+
+  const emptyForm={category:"food",amount:"",description:"",date:todayStr()};
+  const [form,setForm]=useState(emptyForm);
+
+  const t=T[lang];
+  const cats=CATS_DEF.map(c=>({...c,label:t.categories[c.id]||c.id}));
+  const fmt=useMemo(()=>makeFmt(user?.country||"CO"),[user?.country]);
+  const country=user?.country||"CO";
+
+  // PWA install prompt
+  useEffect(()=>{
+    const handler=e=>{e.preventDefault();setDeferredPrompt(e);};
+    window.addEventListener("beforeinstallprompt",handler);
+    return()=>window.removeEventListener("beforeinstallprompt",handler);
+  },[]);
+
+  const installPWA=async()=>{
+    if(deferredPrompt){await deferredPrompt.prompt();setDeferredPrompt(null);}
+    else showToastFn(lang==="en"?"Open in browser menu → 'Add to Home Screen'":"En el menú del navegador → 'Agregar a inicio'","info");
+  };
+
+  useEffect(()=>{
+    const saved=localStorage.getItem("consciencia_pro_user");
+    if(saved)try{setUser(JSON.parse(saved));}catch(e){}
+  },[]);
+
+  useEffect(()=>{
+    if(!user)return;
+    (async()=>{
+      const t=await dbGetByIndex("transactions","username",user.username);
+      const a=await dbGetByIndex("alerts","username",user.username);
+      setTxs(t.sort((a,b)=>b.date.localeCompare(a.date)));
+      setAlerts(a);
+    })();
+  },[user]);
+
+  const showToastFn=useCallback((msg,type="success")=>{
+    setToast({msg,type});setTimeout(()=>setToast(null),3000);
+  },[]);
+
+  const toggleLang=()=>{const nl=lang==="en"?"es":"en";setLang(nl);localStorage.setItem("consciencia_lang",nl);};
+
+  const saveTx=async()=>{
+    const amt=parseFloat(String(form.amount).replace(/\./g,"").replace(",","."));
+    if(!amt||isNaN(amt)||amt<=0)return showToastFn(lang==="en"?"Enter a valid amount":"Ingresa un monto válido","error");
+    const cat=cats.find(c=>c.id===form.category);
+    const tx={id:editTx?editTx.id:uid(),username:user.username,category:form.category,type:cat.type,amount:amt,description:form.description||cat.label,date:form.date,created:Date.now(),photo:editTx?.photo||null};
+    await dbPut("transactions",tx);
+    const updated=editTx?txs.map(x=>x.id===tx.id?tx:x):[tx,...txs];
+    setTxs(updated.sort((a,b)=>b.date.localeCompare(a.date)));
+    setShowTx(false);setEditTx(null);setForm(emptyForm);
+    showToastFn(editTx?(lang==="en"?"Updated ✅":"Actualizado ✅"):(lang==="en"?"Saved ✅":"Guardado ✅"),"success");
+  };
+
+  const savePhotoTx=async(data)=>{
+    const tx={id:uid(),username:user.username,...data,created:Date.now()};
+    await dbPut("transactions",tx);
+    setTxs(prev=>[tx,...prev].sort((a,b)=>b.date.localeCompare(a.date)));
+    setShowPhoto(false);
+    showToastFn(lang==="en"?"Receipt saved ✅":"Factura guardada ✅","success");
+  };
+
+  const deleteTx=async(id)=>{
+    await dbDelete("transactions",id);
+    setTxs(prev=>prev.filter(x=>x.id!==id));
+    showToastFn(lang==="en"?"Deleted":"Eliminado","info");
+  };
+
+  const addAlert=async(al)=>{
+    const a={id:uid(),username:user.username,...al};
+    await dbPut("alerts",a);setAlerts(prev=>[...prev,a]);
+    showToastFn(lang==="en"?"Reminder added ✅":"Alerta guardada ✅","success");
+  };
+  const deleteAlert=async(id)=>{await dbDelete("alerts",id);setAlerts(prev=>prev.filter(x=>x.id!==id));};
+
+  const logout=()=>{localStorage.removeItem("consciencia_pro_user");setUser(null);setTxs([]);setAlerts([]);};
+
+  const openEdit=tx=>{setEditTx(tx);setForm({category:tx.category,amount:String(tx.amount),description:tx.description,date:tx.date});setShowTx(true);};
+
+  // Computed dashboard values
+  const filtered=useMemo(()=>txs.filter(x=>{const d=new Date(x.date);return d.getMonth()===fMonth&&d.getFullYear()===fYear;}),[txs,fMonth,fYear]);
+  const totalIn=filtered.filter(x=>x.type==="income").reduce((s,x)=>s+x.amount,0);
+  const totalOut=filtered.filter(x=>x.type==="expense").reduce((s,x)=>s+x.amount,0);
+  const balance=totalIn-totalOut;
+  const byCat=useMemo(()=>cats.filter(c=>c.type==="expense").map(c=>({...c,total:filtered.filter(x=>x.category===c.id).reduce((s,x)=>s+x.amount,0)})).filter(c=>c.total>0).sort((a,b)=>b.total-a.total),[filtered,cats]);
+  const maxCat=byCat.length>0?byCat[0].total:1;
+  const dueAlerts=useMemo(()=>{const d=new Date().getDate();return alerts.filter(a=>a.day>=d&&a.day<=d+3);},[alerts]);
+
+  if(!user)return <LoginScreen onLogin={setUser} lang={lang} onToggleLang={toggleLang} showToast={showToastFn}/>;
+
+  const TABS=[
+    ["dashboard","📊",t.dashboard],
+    ["transactions","💳",t.transactions],
+    ["reports","📈",t.reports],
+    ["alerts","🔔",t.alerts+(dueAlerts.length>0?` (${dueAlerts.length})`:"")],
+    ["app","⬇️",lang==="en"?"App":"App"],
+  ];
+
+  return(
+    <div style={{minHeight:"100vh",background:"var(--bg)",fontFamily:"var(--font)",maxWidth:480,margin:"0 auto",position:"relative"}}>
+      {/* Background gradient */}
+      <div style={{position:"fixed",inset:0,background:"radial-gradient(ellipse at 50% 0%,rgba(99,102,241,.12) 0%,transparent 60%)",pointerEvents:"none",zIndex:0,maxWidth:480,margin:"0 auto"}}/>
+
+      {/* Header */}
+      <div style={{position:"sticky",top:0,zIndex:20,background:"rgba(8,10,16,.9)",backdropFilter:"blur(16px)",borderBottom:"1px solid rgba(255,255,255,.06)",padding:"14px 20px 12px",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+        <div>
+          <div style={{fontSize:11,fontWeight:600,color:"#475569",letterSpacing:1,textTransform:"uppercase"}}>{t.appName}</div>
+          <div style={{fontSize:14,fontWeight:700,color:"#f1f5f9",letterSpacing:-.2}}>{user.name.split(" ")[0]} · {COUNTRY_OPTS.find(c=>c.id===country)?.currency}</div>
+        </div>
+        <div style={{display:"flex",gap:8,alignItems:"center"}}>
+          <LangBtn lang={lang} onToggle={toggleLang}/>
+          <button onClick={logout} style={{background:"rgba(255,255,255,.04)",border:"1px solid rgba(255,255,255,.08)",color:"#475569",borderRadius:20,padding:"5px 12px",fontSize:11,fontWeight:700,cursor:"pointer"}}>↩</button>
+        </div>
+      </div>
+
+      {/* Monthly selector + balance */}
+      {(tab==="dashboard"||tab==="transactions")&&(
+        <div style={{padding:"16px 20px 0",position:"relative",zIndex:1}}>
+          <div style={{display:"flex",gap:6,overflowX:"auto",paddingBottom:6,marginBottom:14}}>
+            {t.months.map((m,i)=><button key={m} onClick={()=>setFMonth(i)} style={{flexShrink:0,padding:"5px 11px",borderRadius:20,border:"none",cursor:"pointer",fontSize:11,fontWeight:700,background:fMonth===i?"linear-gradient(135deg,#6366f1,#818cf8)":"rgba(255,255,255,.05)",color:fMonth===i?"#fff":"#475569"}}>{m}</button>)}
+          </div>
+          {/* Balance hero */}
+          <div style={{...SS.card,marginBottom:14,background:"linear-gradient(135deg,rgba(99,102,241,.1),rgba(20,184,166,.06))",border:"1px solid rgba(99,102,241,.2)",padding:"18px"}}>
+            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8}}>
+              <div>
+                <div style={{fontSize:9,color:"#475569",textTransform:"uppercase",letterSpacing:1.2,fontWeight:700,marginBottom:4}}>{t.income}</div>
+                <div style={{fontSize:14,fontWeight:800,color:"#22c55e",fontFamily:"var(--font-mono)"}}>{fmt(totalIn)}</div>
+              </div>
+              <div style={{textAlign:"center"}}>
+                <div style={{fontSize:9,color:"#475569",textTransform:"uppercase",letterSpacing:1.2,fontWeight:700,marginBottom:4}}>{t.expense}</div>
+                <div style={{fontSize:14,fontWeight:800,color:"#f87171",fontFamily:"var(--font-mono)"}}>{fmt(totalOut)}</div>
+              </div>
+              <div style={{textAlign:"right"}}>
+                <div style={{fontSize:9,color:"#475569",textTransform:"uppercase",letterSpacing:1.2,fontWeight:700,marginBottom:4}}>{t.balance}</div>
+                <div style={{fontSize:14,fontWeight:800,color:balance>=0?"#22c55e":"#f87171",fontFamily:"var(--font-mono)"}}>{fmt(balance)}</div>
+              </div>
+            </div>
+            {/* Spend bar */}
+            <div style={{marginTop:12,background:"rgba(255,255,255,.07)",borderRadius:99,height:5,overflow:"hidden"}}>
+              <div style={{height:"100%",width:`${totalIn>0?Math.min((totalOut/totalIn)*100,100):0}%`,background:balance>=0?"linear-gradient(90deg,#6366f1,#22c55e)":"linear-gradient(90deg,#f59e0b,#ef4444)",borderRadius:99,transition:"width .5s"}}/>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Nav tabs */}
+      <div style={{display:"flex",margin:"0 20px 14px",background:"rgba(255,255,255,.04)",borderRadius:16,padding:4,position:"relative",zIndex:1,border:"1px solid rgba(255,255,255,.06)"}}>
+        {TABS.map(([v,ic,lb])=>(
+          <button key={v} onClick={()=>setTab(v)} style={{flex:1,padding:"7px 2px",border:"none",borderRadius:12,cursor:"pointer",fontSize:9,fontWeight:700,background:tab===v?"rgba(99,102,241,.7)":"transparent",color:tab===v?"#fff":"#475569",display:"flex",flexDirection:"column",alignItems:"center",gap:1.5,transition:"all .2s",letterSpacing:.2}}>
+            <span style={{fontSize:13}}>{ic}</span>{lb.split(" ")[0]}
+          </button>
+        ))}
+      </div>
+
+      {/* Content */}
+      <div style={{position:"relative",zIndex:1}}>
+
+        {/* DASHBOARD */}
+        {tab==="dashboard"&&(
+          <div style={{padding:"0 20px 120px"}}>
+            {dueAlerts.length>0&&(
+              <div style={{background:"rgba(251,191,36,.08)",border:"1px solid rgba(251,191,36,.2)",borderRadius:14,padding:"12px 14px",marginBottom:14,display:"flex",alignItems:"center",gap:10}}>
+                <span style={{fontSize:20}}>⚠️</span>
+                <div>
+                  <div style={{fontSize:13,fontWeight:700,color:"#fbbf24"}}>{lang==="en"?"Upcoming payments":"Pagos próximos"}</div>
+                  <div style={{fontSize:12,color:"#64748b"}}>{dueAlerts.map(a=>{const s=SVCS_DEF.find(x=>x.id===a.service);return`${s?.icon} Day ${a.day}`;}).join(" · ")}</div>
+                </div>
+              </div>
+            )}
+            <div style={{fontSize:11,fontWeight:700,color:"#475569",letterSpacing:2,textTransform:"uppercase",marginBottom:12}}>{t.analysis}</div>
+            {byCat.length===0
+              ?<div style={{textAlign:"center",padding:"48px 20px",color:"#334155"}}><div style={{fontSize:44}}>📊</div><div style={{marginTop:12,fontWeight:600,fontSize:15,color:"#475569"}}>{t.noTx}</div></div>
+              :byCat.map(cat=>(
+                <div key={cat.id} style={{...SS.card,marginBottom:9,display:"flex",alignItems:"center",gap:10}}>
+                  <div style={{width:38,height:38,borderRadius:11,background:`${cat.color}18`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:18,flexShrink:0}}>{cat.icon}</div>
+                  <div style={{flex:1,minWidth:0}}>
+                    <div style={{display:"flex",justifyContent:"space-between",marginBottom:5}}>
+                      <span style={{fontSize:13,fontWeight:600}}>{cat.label}</span>
+                      <span style={{fontSize:13,fontWeight:700,color:cat.color,fontFamily:"var(--font-mono)"}}>{fmt(cat.total)}</span>
+                    </div>
+                    <div style={{background:"rgba(255,255,255,.07)",borderRadius:99,height:4,overflow:"hidden"}}>
+                      <div style={{height:"100%",width:`${(cat.total/maxCat)*100}%`,background:cat.color,borderRadius:99,transition:"width .5s"}}/>
+                    </div>
+                  </div>
+                  <span style={{fontSize:11,color:"#475569",width:30,textAlign:"right",flexShrink:0}}>{totalOut>0?Math.round((cat.total/totalOut)*100):0}%</span>
+                </div>
+              ))
+            }
+          </div>
+        )}
+
+        {/* TRANSACTIONS */}
+        {tab==="transactions"&&(
+          <div style={{padding:"0 20px 120px"}}>
+            <div style={{fontSize:11,fontWeight:700,color:"#475569",letterSpacing:2,textTransform:"uppercase",marginBottom:12}}>{filtered.length} {lang==="en"?"movements":"movimientos"} · {t.months[fMonth]} {fYear}</div>
+            {filtered.length===0
+              ?<div style={{textAlign:"center",padding:"48px 20px",color:"#334155"}}><div style={{fontSize:44}}>💳</div><div style={{marginTop:12,fontWeight:600,fontSize:15,color:"#475569"}}>{t.noTx}</div></div>
+              :filtered.map(tx=>{
+                const cat=cats.find(c=>c.id===tx.category);
+                return(
+                  <div key={tx.id} style={{display:"flex",alignItems:"center",gap:10,...SS.card,marginBottom:8}}>
+                    <div style={{width:40,height:40,borderRadius:11,background:`${cat?.color}18`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:18,flexShrink:0}}>{cat?.icon}</div>
+                    {tx.photo&&<div style={{width:36,height:36,borderRadius:9,overflow:"hidden",flexShrink:0,border:"1px solid rgba(255,255,255,.1)"}}><img src={tx.photo} style={{width:"100%",height:"100%",objectFit:"cover"}}/></div>}
+                    <div style={{flex:1,minWidth:0}}>
+                      <div style={{fontSize:13,fontWeight:600,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{tx.description||cat?.label}</div>
+                      <div style={{fontSize:11,color:"#334155"}}>{tx.date} · {cat?.label}</div>
+                    </div>
+                    <div style={{textAlign:"right",flexShrink:0}}>
+                      <div style={{fontSize:13,fontWeight:800,color:tx.type==="income"?"#22c55e":"#f87171",fontFamily:"var(--font-mono)"}}>{tx.type==="income"?"+":"-"}{fmt(tx.amount)}</div>
+                      <div style={{display:"flex",gap:5,justifyContent:"flex-end",marginTop:4}}>
+                        <button onClick={()=>openEdit(tx)} style={{background:"rgba(99,102,241,.15)",border:"none",color:"#a5b4fc",borderRadius:6,padding:"3px 8px",fontSize:11,cursor:"pointer",fontWeight:700}}>✏️</button>
+                        <button onClick={()=>deleteTx(tx.id)} style={{background:"rgba(239,68,68,.12)",border:"none",color:"#f87171",borderRadius:6,padding:"3px 8px",fontSize:11,cursor:"pointer",fontWeight:700}}>×</button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
+            }
+          </div>
+        )}
+
+        {tab==="reports"&&<ReportsScreen txs={txs} country={country} lang={lang} fmt={fmt} showToast={showToastFn}/>}
+        {tab==="alerts"&&<AlertsScreen alerts={alerts} onAdd={addAlert} onDelete={deleteAlert} lang={lang} fmt={fmt}/>}
+        {tab==="app"&&<DownloadScreen lang={lang} onInstall={installPWA}/>}
+      </div>
+
+      {/* FAB */}
+      {(tab==="dashboard"||tab==="transactions")&&(
+        <div style={{position:"fixed",bottom:28,right:"max(calc(50% - 220px),12px)",display:"flex",flexDirection:"column",alignItems:"flex-end",gap:10,zIndex:50}}>
+          {showFAB&&(
+            <>
+              <button onClick={()=>{setShowFAB(false);setShowPhoto(true);}} style={{display:"flex",alignItems:"center",gap:10,background:"#0f1119",border:"1px solid rgba(255,255,255,.1)",color:"#e2e8f0",borderRadius:99,padding:"10px 18px",fontSize:13,fontWeight:700,cursor:"pointer",boxShadow:"0 4px 20px rgba(0,0,0,.5)",animation:"slideUp .2s ease"}}>
+                <span style={{fontSize:18}}>📸</span> {t.captureReceipt}
+              </button>
+              <button onClick={()=>{setShowFAB(false);setEditTx(null);setForm(emptyForm);setShowTx(true);}} style={{display:"flex",alignItems:"center",gap:10,background:"#0f1119",border:"1px solid rgba(255,255,255,.1)",color:"#e2e8f0",borderRadius:99,padding:"10px 18px",fontSize:13,fontWeight:700,cursor:"pointer",boxShadow:"0 4px 20px rgba(0,0,0,.5)",animation:"slideUp .2s ease"}}>
+                <span style={{fontSize:18}}>✏️</span> {t.manualEntry}
+              </button>
+            </>
+          )}
+          <button onClick={()=>setShowFAB(f=>!f)} style={{width:58,height:58,borderRadius:"50%",background:"linear-gradient(135deg,#6366f1,#818cf8)",border:"none",color:"#fff",fontSize:28,cursor:"pointer",boxShadow:"0 8px 32px rgba(99,102,241,.6)",display:"flex",alignItems:"center",justifyContent:"center",transition:"transform .25s",transform:showFAB?"rotate(45deg)":"none",animation:"glow 3s infinite"}}>+</button>
+        </div>
+      )}
+
+      {/* Add/Edit Modal */}
+      {showTx&&(
+        <div style={SS.overlay} onClick={e=>{if(e.target===e.currentTarget){setShowTx(false);setEditTx(null);}}}>
+          <div style={{...SS.sheet,maxHeight:"92vh",overflowY:"auto"}}>
+            <div style={SS.drag}/>
+            <div style={{fontSize:18,fontWeight:700,marginBottom:18,letterSpacing:-.3}}>{editTx?t.editTx:t.addTx}</div>
+            <label style={SS.label}>{t.category}</label>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(5,1fr)",gap:6,marginBottom:16,maxHeight:200,overflowY:"auto"}}>
+              {cats.map(c=>(
+                <button key={c.id} onClick={()=>setForm(f=>({...f,category:c.id}))} style={{padding:"8px 2px",borderRadius:12,border:`2px solid ${form.category===c.id?c.color:"transparent"}`,background:form.category===c.id?`${c.color}18`:"rgba(255,255,255,.03)",cursor:"pointer",textAlign:"center",transition:"all .15s"}}>
+                  <div style={{fontSize:18}}>{c.icon}</div>
+                  <div style={{fontSize:8.5,color:form.category===c.id?c.color:"#475569",marginTop:2,fontWeight:700,lineHeight:1.2}}>{c.label.slice(0,8)}</div>
+                </button>
+              ))}
+            </div>
+            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginBottom:12}}>
+              <div><label style={SS.label}>{t.amount}</label><input value={form.amount} onChange={e=>setForm(f=>({...f,amount:e.target.value}))} type="number" placeholder="0" style={SS.input}/></div>
+              <div><label style={SS.label}>{t.date}</label><input value={form.date} onChange={e=>setForm(f=>({...f,date:e.target.value}))} type="date" style={{...SS.input,fontSize:13}}/></div>
+            </div>
+            <div style={{marginBottom:20}}>
+              <label style={SS.label}>{t.description}</label>
+              <input value={form.description} onChange={e=>setForm(f=>({...f,description:e.target.value}))} placeholder={lang==="en"?"e.g. Weekend groceries…":"Ej: Mercado fin de semana…"} style={SS.input}/>
+            </div>
+            <div style={{display:"flex",gap:10}}>
+              <button style={{...SS.btnSec,flex:1}} onClick={()=>{setShowTx(false);setEditTx(null);}}>{t.cancel}</button>
+              <button style={{...SS.btnPri,flex:2}} onClick={saveTx}>{editTx?t.update:t.save}</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showPhoto&&<PhotoModal onClose={()=>setShowPhoto(false)} onSave={savePhotoTx} showToast={showToastFn} lang={lang} cats={cats} fmt={fmt}/>}
+      <Toast toast={toast}/>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<AppConsciencia/>);
+</script>
+</body>
+</html>
